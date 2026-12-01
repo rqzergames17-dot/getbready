@@ -4,6 +4,7 @@ import { estimateFeesCents } from "./marketplaces/registry";
 import { netProfitCents, parseDollars, roiPercent } from "./money";
 import { toCsv } from "./csv";
 import { parseSaleEmail, titleSimilarity } from "./services/sale-emails";
+import { manualPrompt, parseManualListing } from "./ai/listing";
 
 describe("money", () => {
   it("parses dollars to cents", () => {
@@ -72,6 +73,55 @@ describe("csv", () => {
   it("quotes and neutralizes formulas", () => {
     const out = toCsv([{ a: 'He said "hi", ok', b: "=SUM(A1)", c: "-12.50" }]);
     expect(out.split("\r\n")[1]).toBe(`"He said ""hi"", ok",'=SUM(A1),-12.50`);
+  });
+});
+
+describe("free mode: pasted Claude reply", () => {
+  const reply = `Here's your listing:
+\`\`\`json
+{
+  "title": "Nike Air Force 1 Low White Men's 10",
+  "description": "Classic AF1s.\\n• Size 10",
+  "brand": "Nike",
+  "gender": "Men",
+  "category_top": "shoes",
+  "category_sub": "sneakers",
+  "size": "10",
+  "color": "White",
+  "material": "Leather",
+  "condition": "Good",
+  "condition_notes": "Light creasing",
+  "style_tags": ["af1", "streetwear"],
+  "measurements": [],
+  "suggested_price_usd": "$48",
+  "price_low_usd": 40,
+  "price_high_usd": 55,
+  "pricing_rationale": "Common shoe in good shape.",
+  "low_confidence_fields": []
+}
+\`\`\``;
+
+  it("fills a listing from a chatty, fenced, slightly messy reply", () => {
+    const g = parseManualListing(reply);
+    expect(g.title).toBe("Nike Air Force 1 Low White Men's 10");
+    expect(g.gender).toBe("men");
+    expect(g.category).toBe("Men > Shoes > Sneakers");
+    expect(g.condition).toBe("good");
+    expect(g.suggested_price_usd).toBe(48);
+    expect(g.description).toContain("Condition notes: Light creasing");
+  });
+
+  it("gives a plain-English error for junk", () => {
+    expect(() => parseManualListing("sorry, I can't see the photos")).toThrow(/whole reply/);
+    expect(() => parseManualListing('{ "title": "cut off')).toThrow(/whole reply/);
+    expect(() => parseManualListing('{ "title": "x", "description": }')).toThrow(/cut off/);
+  });
+
+  it("puts the JSON keys and categories in the prompt", () => {
+    const p = manualPrompt(null, "small stain");
+    expect(p).toContain('"suggested_price_usd"');
+    expect(p).toContain("Hoodies & Sweatshirts");
+    expect(p).toContain("small stain");
   });
 });
 

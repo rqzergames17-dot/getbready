@@ -64,10 +64,98 @@ Pricing: suggest what this realistically SELLS for used on resale marketplaces (
 Description style: ${t.style === "paragraph" ? "2-3 short paragraphs" : "a one-line hook followed by short bullet points (use '• ')"}. Tone: ${t.tone}. Mention flaws plainly. Do not include measurements you can't see, hashtags, or shipping promises.${t.extraInstructions ? `\n\nSeller's extra instructions: ${t.extraInstructions}` : ""}`;
 }
 
+export class NoAiKeyError extends Error {
+  constructor() {
+    super("No AI key set. Use “Write it with the Claude app” on the item page (free).");
+  }
+}
+
+// ---------- Free mode: copy a prompt into the Claude app, paste the reply back ----------
+
+const MANUAL_KEYS = `{
+  "title": "SEO title, max 80 characters: Brand + item type + key details + size",
+  "description": "the listing description",
+  "brand": "brand from the label, or \\"\\" if not visible",
+  "gender": "women | men | unisex | kids",
+  "category_top": "one of the categories above",
+  "category_sub": "one subcategory listed for that category",
+  "size": "size from the tag, or \\"\\"",
+  "color": "",
+  "material": "",
+  "condition": "nwt | nwot | excellent | good | fair",
+  "condition_notes": "flaws you can see, or \\"\\"",
+  "style_tags": ["5-10 search keywords"],
+  "measurements": [{ "name": "Pit to pit", "value": "20in" }],
+  "suggested_price_usd": 0,
+  "price_low_usd": 0,
+  "price_high_usd": 0,
+  "pricing_rationale": "one sentence",
+  "low_confidence_fields": ["fields you were unsure about"]
+}`;
+
+/** The full prompt the seller pastes into the Claude app along with their photos. */
+export function manualPrompt(template?: TemplateOptions | null, hint?: string): string {
+  const t = template ?? DEFAULT_TEMPLATE;
+  return `${systemPrompt(t)}
+
+I've attached photos of one item.${hint ? ` My notes: ${hint}` : ""}
+
+Reply with ONLY a JSON object (no other text) with exactly these keys:
+${MANUAL_KEYS}`;
+}
+
+// Lenient version of the schema: Claude-app replies sometimes use "$48" or skip empty fields.
+const money = z.preprocess((v) => (typeof v === "string" ? Number(v.replace(/[$,\s]/g, "")) : v), z.number());
+const str = z.preprocess((v) => (v == null ? "" : String(v)), z.string());
+const ManualSchema = z.object({
+  title: str,
+  description: str,
+  brand: str,
+  gender: z.preprocess((v) => String(v ?? "").toLowerCase().trim(), z.enum(GENDERS)).catch("unisex"),
+  category_top: z.preprocess(
+    (v) => Object.keys(CATEGORY_TREE).find((k) => k.toLowerCase() === String(v ?? "").toLowerCase().trim()) ?? "Other",
+    z.string(),
+  ),
+  category_sub: str,
+  size: str,
+  color: str,
+  material: str,
+  condition: z.preprocess((v) => String(v ?? "").toLowerCase().trim(), z.enum(CONDITIONS)).catch("good"),
+  condition_notes: str,
+  style_tags: z.array(z.string()).catch([]),
+  measurements: z.array(z.object({ name: str, value: str })).catch([]),
+  suggested_price_usd: money.catch(0),
+  price_low_usd: money.catch(0),
+  price_high_usd: money.catch(0),
+  pricing_rationale: str,
+  low_confidence_fields: z.array(z.string()).catch([]),
+});
+
+/** Turn whatever the seller pasted from the Claude app into a listing. Throws a plain-English error if it can't. */
+export function parseManualListing(pasted: string, template?: TemplateOptions | null): GeneratedListing {
+  const start = pasted.indexOf("{");
+  const end = pasted.lastIndexOf("}");
+  if (start < 0 || end <= start) throw new Error("Couldn't find the listing in what you pasted. Copy Claude's whole reply (it starts with { ).");
+  let json: unknown;
+  try {
+    json = JSON.parse(pasted.slice(start, end + 1));
+  } catch {
+    throw new Error("What you pasted got cut off or changed. Copy Claude's whole reply again, using its copy button.");
+  }
+  const r = ManualSchema.safeParse(json);
+  if (!r.success) throw new Error("Claude's reply was missing pieces. Ask it to \"reply with the full JSON again\" and paste that.");
+  if (!r.data.title.trim() && !r.data.description.trim()) throw new Error("The reply had no title or description. Try again.");
+  return finalize(r.data, template ?? DEFAULT_TEMPLATE, false);
+}
+
 /** Generate a listing from photo storage keys (first 8 are sent). */
 export async function generateListing(photoKeys: string[], template?: TemplateOptions | null, hint?: string): Promise<GeneratedListing> {
   const t = template ?? DEFAULT_TEMPLATE;
-  if (!aiConfigured()) return finalize(mockListing(photoKeys.length, hint), t, true);
+  if (!aiConfigured()) {
+    // AI_DEMO=1 keeps the old sample listings for demos; otherwise never invent data.
+    if (process.env.AI_DEMO === "1") return finalize(mockListing(photoKeys.length, hint), t, true);
+    throw new NoAiKeyError();
+  }
 
   const images = await Promise.all(
     photoKeys.slice(0, 8).map(async (k) => ({

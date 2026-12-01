@@ -2,6 +2,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Copy, Download, ExternalLink } from "lucide-react";
+import { savePhotos } from "@/lib/client/photos";
 import { confirmDelistedAction, confirmListedAction } from "../../../actions";
 
 type Field = { label: string; value: string; long?: boolean };
@@ -28,31 +29,9 @@ export function AssistHelper(props: {
     setTimeout(() => setCopied((c) => (c === label ? null : c)), 1500);
   }
 
-  async function savePhotos() {
+  async function onSavePhotos() {
     setPhotoMsg("Preparing photos…");
-    const files = await Promise.all(
-      props.photos.map(async (src, i) => {
-        const blob = await (await fetch(src)).blob();
-        return new File([blob], `photo-${i + 1}.jpg`, { type: "image/jpeg" });
-      }),
-    );
-    // Phones: the share sheet has "Save Images" (iOS) / "Save to device" (Android).
-    if (navigator.canShare?.({ files })) {
-      try {
-        await navigator.share({ files });
-        setPhotoMsg(null);
-        return;
-      } catch {
-        /* user cancelled: fall through to downloads */
-      }
-    }
-    for (const f of files) {
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(f);
-      a.download = f.name;
-      a.click();
-    }
-    setPhotoMsg(`${files.length} photos downloaded`);
+    setPhotoMsg((await savePhotos(props.photos)) || null);
   }
 
   if (props.removing) {
@@ -86,7 +65,7 @@ export function AssistHelper(props: {
       </div>
 
       <div className="grid grid-cols-2 gap-2">
-        <button className="btn h-14" onClick={savePhotos}>
+        <button className="btn h-14" onClick={onSavePhotos}>
           <Download size={18} /> Save {props.photos.length} photos
         </button>
         <a className="btn btn-primary h-14" href={props.newListingUrl} target="_blank" rel="noreferrer">

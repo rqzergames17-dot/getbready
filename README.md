@@ -16,7 +16,7 @@ Read this first, so nothing surprises you.
 
 | Piece | Status |
 |---|---|
-| AI listings (Claude vision) | **Real** once you set `ANTHROPIC_API_KEY`. Until then it returns sample listings marked `[DEMO]`. |
+| AI listings (Claude vision) | **Free mode by default:** each item gets "Write it with the Claude app". You copy a prompt, attach the photos in your Claude app, and paste the reply back, which fills every field. Costs nothing beyond your Claude plan. Set `ANTHROPIC_API_KEY` for one-tap automatic listings (paid per listing). `AI_DEMO=1` shows fake sample listings, for demos only. |
 | eBay | **Real API** (Inventory, Account, Fulfillment) once you add eBay developer keys and connect your account. Otherwise demo. Written to eBay's docs but **not yet tested against a live eBay account**. |
 | Shopify | **Real API** (Admin GraphQL) once you add a store token. Otherwise demo. Also untested against a live store. |
 | Poshmark, Mercari, Depop | **Browser extension.** It fills the listing form in your own logged-in Chrome, and you click List. These marketplaces have no public API. Tested against a stand-in form page, **not yet on the live sites**, so expect to tune it the first time you use it (see below). |

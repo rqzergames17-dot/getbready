@@ -6,7 +6,7 @@ import { postJson, resizeImage } from "@/lib/client/resize";
 
 type P = { id: string; url: string; cleaned: boolean };
 
-export function PhotoManager({ itemId, photos }: { itemId: string; photos: P[] }) {
+export function PhotoManager({ itemId, photos, aiReady }: { itemId: string; photos: P[]; aiReady: boolean }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -54,16 +54,18 @@ export function PhotoManager({ itemId, photos }: { itemId: string; photos: P[] }
       <div className="mb-3 flex items-center justify-between gap-2">
         <h3 className="font-bold">Photos ({photos.length}/12)</h3>
         <div className="flex gap-2">
-          <button
-            className="btn btn-sm"
-            disabled={!!busy || !photos.length}
-            onClick={() =>
-              confirm("Rewrite every field from the photos? Your edits will be replaced.") &&
-              run("AI is rewriting the listing…", () => postJson(`/api/items/${itemId}/generate`, { overwrite: true }))
-            }
-          >
-            <Sparkles size={16} /> Regenerate
-          </button>
+          {aiReady && (
+            <button
+              className="btn btn-sm"
+              disabled={!!busy || !photos.length}
+              onClick={() =>
+                confirm("Rewrite every field from the photos? Your edits will be replaced.") &&
+                run("AI is rewriting the listing…", () => postJson(`/api/items/${itemId}/generate`, { overwrite: true }))
+              }
+            >
+              <Sparkles size={16} /> Regenerate
+            </button>
+          )}
           <button className="btn btn-sm" disabled={!!busy || photos.length >= 12} onClick={() => input.current?.click()}>
             <ImagePlus size={16} /> Add
           </button>

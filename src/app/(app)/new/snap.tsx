@@ -48,8 +48,8 @@ export function SnapAndList({ aiReady }: { aiReady: boolean }) {
     try {
       if (!bulk) {
         const id = await createItem(pics, "Item");
-        if (generate) {
-          setBusy(aiReady ? "Reading tags and writing your listing…" : "Writing a demo listing…");
+        if (generate && aiReady) {
+          setBusy("Reading tags and writing your listing…");
           await postJson(`/api/items/${id}/generate`, {});
         }
         router.push(`/items/${id}?new=1`);
@@ -59,7 +59,7 @@ export function SnapAndList({ aiReady }: { aiReady: boolean }) {
       for (let i = 0; i < pics.length; i += perItem) groups.push(pics.slice(i, i + perItem));
       const ids: string[] = [];
       for (const [i, g] of groups.entries()) ids.push(await createItem(g, `Item ${i + 1}/${groups.length}`));
-      if (generate) {
+      if (generate && aiReady) {
         setBusy(`Generating ${ids.length} listings (3 at a time)…`);
         await postJson("/api/items/bulk-generate", { ids });
       }
@@ -81,8 +81,8 @@ export function SnapAndList({ aiReady }: { aiReady: boolean }) {
         </button>
       </div>
       {!aiReady && (
-        <p className="rounded-xl bg-amber-100 p-3 text-sm text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">
-          Demo AI: add an Anthropic API key to get real listings written from your photos.
+        <p className="rounded-xl bg-[var(--surface-2)] p-3 text-sm">
+          <b>Free mode.</b> After you save, the next screen walks you through writing the listing in your Claude app and pasting it back.
         </p>
       )}
 
@@ -168,12 +168,20 @@ export function SnapAndList({ aiReady }: { aiReady: boolean }) {
       {error && <p className="text-sm text-red-600">{error}</p>}
 
       <div className="sticky bottom-[calc(80px+env(safe-area-inset-bottom))] flex flex-col gap-2 md:static">
-        <button className="btn btn-primary h-14 text-base" disabled={!pics.length || !!busy} onClick={() => go(true)}>
-          <Sparkles size={20} /> {busy ?? (bulk ? `Bulk generate ${groupsCount} listings` : "Generate listing")}
-        </button>
-        <button className="btn" disabled={!pics.length || !!busy} onClick={() => go(false)}>
-          Save as draft without AI
-        </button>
+        {aiReady ? (
+          <>
+            <button className="btn btn-primary h-14 text-base" disabled={!pics.length || !!busy} onClick={() => go(true)}>
+              <Sparkles size={20} /> {busy ?? (bulk ? `Bulk generate ${groupsCount} listings` : "Generate listing")}
+            </button>
+            <button className="btn" disabled={!pics.length || !!busy} onClick={() => go(false)}>
+              Save as draft without AI
+            </button>
+          </>
+        ) : (
+          <button className="btn btn-primary h-14 text-base" disabled={!pics.length || !!busy} onClick={() => go(false)}>
+            <Sparkles size={20} /> {busy ?? (bulk ? `Save ${groupsCount} drafts` : "Save & write the listing")}
+          </button>
+        )}
       </div>
     </div>
   );

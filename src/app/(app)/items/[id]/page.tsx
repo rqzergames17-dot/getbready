@@ -12,6 +12,8 @@ import { StatusBadge } from "@/components/ui";
 import { PhotoManager } from "./photos";
 import { ItemForm } from "./form";
 import { ListingsPanel } from "./listings";
+import { ClaudeAppHelper } from "./claude-app";
+import { aiConfigured } from "@/lib/ai/listing";
 
 export default async function ItemPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ new?: string }> }) {
   const user = await requireUser();
@@ -32,6 +34,8 @@ export default async function ItemPage({ params, searchParams }: { params: Promi
   ]);
 
   const sale = sales[0];
+  const aiReady = aiConfigured();
+  const photoUrls = photos.map((p) => fileUrl(p.cleanedPath ?? p.path));
   const markets = conns
     .filter((c) => isMarketplaceId(c.marketplace) && MARKETPLACES[c.marketplace].listsItems)
     .map((c) => ({ id: c.marketplace, mode: c.mode, connected: c.status === "connected" }));
@@ -51,7 +55,11 @@ export default async function ItemPage({ params, searchParams }: { params: Promi
 
       {isNew && (
         <div className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900 dark:bg-emerald-900/30 dark:text-emerald-200">
-          {item.aiGenerated ? "Listing drafted. Check the details, then crosslist below." : "Draft saved. Fill in the details, then crosslist below."}
+          {item.aiGenerated
+            ? "Listing drafted. Check the details, then crosslist below."
+            : aiReady
+              ? "Draft saved. Fill in the details, then crosslist below."
+              : "Photos saved. Use “Write it with the Claude app” below to fill in the listing for free."}
           {Object.keys(item.aiConfidence).length > 0 && <> Double-check: <b>{Object.keys(item.aiConfidence).join(", ")}</b>.</>}
         </div>
       )}
@@ -76,10 +84,13 @@ export default async function ItemPage({ params, searchParams }: { params: Promi
       <div className="grid gap-4 lg:grid-cols-[1fr_380px]">
         <div className="flex flex-col gap-4">
           <PhotoManager
+            aiReady={aiReady}
             itemId={item.id}
             photos={photos.map((p) => ({ id: p.id, url: fileUrl(p.cleanedPath ?? p.path), cleaned: !!p.cleanedPath }))}
           />
-          <ItemForm item={item} />
+          {!aiReady && item.status !== "sold" && <ClaudeAppHelper itemId={item.id} photos={photoUrls} open={!item.aiGenerated} />}
+          {/* key: remount the form when the listing is filled from outside, so it shows the new values */}
+          <ItemForm key={item.updatedAt.toISOString()} item={item} />
         </div>
         <div className="flex flex-col gap-4">
           <ListingsPanel

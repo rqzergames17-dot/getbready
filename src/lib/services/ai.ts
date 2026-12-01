@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { User } from "@/db/schema";
-import { generateListing, type GeneratedListing } from "@/lib/ai/listing";
+import { generateListing, manualPrompt, parseManualListing, type GeneratedListing } from "@/lib/ai/listing";
 import { ownedItems } from "./items";
 import { logActivity } from "./notify";
 
@@ -16,24 +16,15 @@ async function templateFor(user: User, templateId?: string | null) {
 }
 
 /**
- * Run the AI on an item's photos and write the result onto the item.
- * By default only empty fields are filled, so your edits are never clobbered.
+ * Write an AI listing onto an item. By default only empty fields are filled,
+ * so your own edits are never clobbered.
  */
-export async function generateForItem(
-  user: User,
-  itemId: string,
-  opts: { overwrite?: boolean; templateId?: string | null; hint?: string } = {},
-): Promise<GeneratedListing> {
-  const [item] = await ownedItems(user.id, [itemId]);
-  if (!item) throw new Error("Item not found");
-  const photos = await db.select().from(schema.itemPhotos).where(eq(schema.itemPhotos.itemId, itemId));
-  if (!photos.length) throw new Error("Add at least one photo first");
-  const keys = photos.sort((a, b) => a.position - b.position).map((p) => p.path);
-  const g = await generateListing(keys, await templateFor(user, opts.templateId), opts.hint || item.notes || undefined);
-
-  const pick = <T,>(current: T, next: T, empty: (v: T) => boolean) => (opts.overwrite || empty(current) ? next : current);
+async function applyListing(itemId: string, g: GeneratedListing, overwrite: boolean) {
+  const [item] = await db.select().from(schema.inventoryItems).where(eq(schema.inventoryItems.id, itemId));
+  const pick = <T,>(current: T, next: T, empty: (v: T) => boolean) => (overwrite || empty(current) ? next : current);
   const emptyStr = (v: string) => !v.trim();
-  const measurements = Object.fromEntries(g.measurements.map((m) => [m.name, m.value]));
+  const cents = (usd: number) => (usd > 0 ? Math.round(usd * 100) : null);
+  const measurements = Object.fromEntries(g.measurements.filter((m) => m.name && m.value).map((m) => [m.name, m.value]));
   const confidence = Object.fromEntries(g.low_confidence_fields.map((f) => [f, 0.4]));
 
   await db
@@ -50,13 +41,45 @@ export async function generateForItem(
       condition: pick(item.condition, g.condition, emptyStr),
       tags: pick(item.tags, g.style_tags, (v) => v.length === 0),
       measurements: pick(item.measurements, measurements, (v) => Object.keys(v).length === 0),
-      priceCents: pick(item.priceCents, Math.round(g.suggested_price_usd * 100), (v) => !v),
-      floorPriceCents: pick(item.floorPriceCents, Math.round(g.price_low_usd * 100), (v) => !v),
+      priceCents: pick(item.priceCents, cents(g.suggested_price_usd), (v) => !v),
+      floorPriceCents: pick(item.floorPriceCents, cents(g.price_low_usd), (v) => !v),
       aiGenerated: true,
       aiConfidence: confidence,
       updatedAt: new Date(),
     })
     .where(eq(schema.inventoryItems.id, itemId));
-  await logActivity(user.id, g.mock ? "Generated demo listing (no AI key set)" : "Generated listing with AI", { itemId });
+}
+
+/** Automatic mode: needs ANTHROPIC_API_KEY (paid per listing). */
+export async function generateForItem(
+  user: User,
+  itemId: string,
+  opts: { overwrite?: boolean; templateId?: string | null; hint?: string } = {},
+): Promise<GeneratedListing> {
+  const [item] = await ownedItems(user.id, [itemId]);
+  if (!item) throw new Error("Item not found");
+  const photos = await db.select().from(schema.itemPhotos).where(eq(schema.itemPhotos.itemId, itemId));
+  if (!photos.length) throw new Error("Add at least one photo first");
+  const keys = photos.sort((a, b) => a.position - b.position).map((p) => p.path);
+  const g = await generateListing(keys, await templateFor(user, opts.templateId), opts.hint || item.notes || undefined);
+  await applyListing(itemId, g, !!opts.overwrite);
+  await logActivity(user.id, g.mock ? "Generated demo listing" : "Generated listing with AI", { itemId });
+  return g;
+}
+
+/** Free mode, step 1: the prompt to paste into the Claude app with the photos. */
+export async function manualPromptForItem(user: User, itemId: string): Promise<string> {
+  const [item] = await ownedItems(user.id, [itemId]);
+  if (!item) throw new Error("Item not found");
+  return manualPrompt(await templateFor(user), item.notes || undefined);
+}
+
+/** Free mode, step 2: apply what the seller pasted back from the Claude app. Overwrites, since they asked for it. */
+export async function applyManualForItem(user: User, itemId: string, pasted: string): Promise<GeneratedListing> {
+  const [item] = await ownedItems(user.id, [itemId]);
+  if (!item) throw new Error("Item not found");
+  const g = parseManualListing(pasted, await templateFor(user));
+  await applyListing(itemId, g, true);
+  await logActivity(user.id, "Filled listing from the Claude app (free mode)", { itemId });
   return g;
 }

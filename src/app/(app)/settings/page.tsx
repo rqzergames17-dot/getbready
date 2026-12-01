@@ -41,7 +41,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       <section className="card p-4">
         <h2 className="mb-2 font-bold">Setup status</h2>
         <ul className="flex flex-col gap-1.5">
-          <Check ok={aiConfigured()} label="AI listings" hint="demo mode: set ANTHROPIC_API_KEY" />
+          <Check ok={aiConfigured()} label="Automatic AI listings" hint="free mode (copy/paste with your Claude app). Set ANTHROPIC_API_KEY for one-tap listings" />
           <Check ok={apiConfigured("ebay")} label="eBay API" hint="demo mode: set EBAY_CLIENT_ID / SECRET / RU_NAME" />
           <Check ok={apiConfigured("shopify")} label="Shopify API" hint="demo mode: set SHOPIFY_STORE_DOMAIN / ADMIN_TOKEN" />
           <Check ok={Boolean(process.env.IMAP_USER && process.env.IMAP_PASSWORD)} label="Sale detection from email" hint="set IMAP_USER / IMAP_PASSWORD (Gmail app password)" />

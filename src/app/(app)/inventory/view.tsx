@@ -27,7 +27,7 @@ export type Row = {
 
 type Market = { id: string; mode: string };
 
-export function InventoryView({ rows, markets }: { rows: Row[]; markets: Market[] }) {
+export function InventoryView({ rows, markets, aiReady }: { rows: Row[]; markets: Market[]; aiReady: boolean }) {
   const router = useRouter();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [selectMode, setSelectMode] = useState(false);
@@ -79,19 +79,21 @@ export function InventoryView({ rows, markets }: { rows: Row[]; markets: Market[
         <button className="btn btn-sm btn-primary" disabled={!selected.size || pending} onClick={() => setPanel(panel === "crosslist" ? null : "crosslist")}>
           <Rocket size={16} /> Crosslist
         </button>
-        <button
-          className="btn btn-sm"
-          disabled={!selected.size || pending}
-          onClick={() =>
-            run(`Generating ${ids.length} listings…`, async () => {
-              const r = await postJson<{ results: Array<{ ok: boolean }> }>("/api/items/bulk-generate", { ids });
-              const ok = r.results.filter((x) => x.ok).length;
-              return `AI filled ${ok}/${ids.length} items (empty fields only)`;
-            })
-          }
-        >
-          <Sparkles size={16} /> AI fill
-        </button>
+        {aiReady && (
+          <button
+            className="btn btn-sm"
+            disabled={!selected.size || pending}
+            onClick={() =>
+              run(`Generating ${ids.length} listings…`, async () => {
+                const r = await postJson<{ results: Array<{ ok: boolean }> }>("/api/items/bulk-generate", { ids });
+                const ok = r.results.filter((x) => x.ok).length;
+                return `AI filled ${ok}/${ids.length} items (empty fields only)`;
+              })
+            }
+          >
+            <Sparkles size={16} /> AI fill
+          </button>
+        )}
         <button className="btn btn-sm" disabled={!selected.size || pending} onClick={() => setPanel(panel === "edit" ? null : "edit")}>
           <Tag size={16} /> Edit
         </button>

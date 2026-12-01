@@ -8,6 +8,7 @@ import { fileUrl } from "@/lib/storage";
 import { ensureConnections } from "@/lib/services/connections";
 import { MARKETPLACES, isMarketplaceId } from "@/lib/marketplaces/registry";
 import { PageHeader } from "@/components/ui";
+import { aiConfigured } from "@/lib/ai/listing";
 import { InventoryView, type Row } from "./view";
 
 const FILTERS = [{ id: "all", label: "All" }, ...ITEM_STATUSES.map((s) => ({ id: s, label: s === "needs_review" ? "Needs Review" : s[0].toUpperCase() + s.slice(1) }))];
@@ -79,7 +80,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
           </Link>
         ))}
       </div>
-      <InventoryView rows={rows} markets={markets} />
+      <InventoryView rows={rows} markets={markets} aiReady={aiConfigured()} />
     </div>
   );
 }
