@@ -1,0 +1,9 @@
+{
+  "$schema": "https://railway.com/railway.schema.json",
+  "build": { "buildCommand": "npm run build" },
+  "deploy": {
+    "preDeployCommand": "npm run db:push -- --force",
+    "startCommand": "npm start",
+    "restartPolicyType": "ON_FAILURE"
+  }
+}

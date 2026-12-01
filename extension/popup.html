@@ -1,0 +1,39 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  body { width: 320px; margin: 0; font: 14px/1.4 system-ui, sans-serif; color: #1c1917; }
+  header { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid #eee; font-weight: 800; }
+  .logo { width: 26px; height: 26px; border-radius: 8px; background: #d98722; color: #fff; display: grid; place-items: center; }
+  main { padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+  label { font-size: 12px; font-weight: 600; color: #78716c; }
+  input[type=text], input[type=password] { width: 100%; box-sizing: border-box; min-height: 36px; border: 1px solid #e7e3dc; border-radius: 10px; padding: 0 10px; font-size: 13px; }
+  button { min-height: 38px; border-radius: 10px; border: 1px solid #e7e3dc; background: #fff; font: 600 13px system-ui; cursor: pointer; }
+  .pri { background: #d98722; border-color: #d98722; color: #fff; }
+  .muted { color: #78716c; font-size: 12px; }
+  .err { color: #dc2626; font-size: 12px; }
+  ul { margin: 0; padding-left: 18px; font-size: 12px; }
+  details summary { cursor: pointer; font-weight: 600; }
+</style>
+</head>
+<body>
+  <header><div class="logo">B</div>GetBready</header>
+  <main>
+    <div id="queue"></div>
+    <button class="pri" id="next">Open next job</button>
+    <label><input type="checkbox" id="auto" /> Open the next job automatically after each one</label>
+    <div class="err" id="err"></div>
+    <details id="pairing">
+      <summary>Pairing</summary>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+        <div><label>App URL</label><input type="text" id="appUrl" placeholder="https://your-getbready-app.com" /></div>
+        <div><label>Token (Settings → Browser extension)</label><input type="password" id="token" placeholder="gb_…" /></div>
+        <button id="save">Save &amp; test</button>
+        <div class="muted" id="pairStatus"></div>
+      </div>
+    </details>
+  </main>
+  <script src="popup.js"></script>
+</body>
+</html>

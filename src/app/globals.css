@@ -1,0 +1,130 @@
+@import "tailwindcss";
+
+@theme {
+  --color-crust-50: #fdf7ec;
+  --color-crust-100: #f9e9c8;
+  --color-crust-200: #f2d18f;
+  --color-crust-300: #ebb75a;
+  --color-crust-400: #e5a13a;
+  --color-crust-500: #d98722;
+  --color-crust-600: #bf681b;
+  --color-crust-700: #9e4c1a;
+  --color-crust-800: #803d1b;
+  --color-crust-900: #6a331a;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+:root {
+  --bg: #fbfaf8;
+  --surface: #ffffff;
+  --surface-2: #f4f2ee;
+  --border: #e7e3dc;
+  --text: #1c1917;
+  --muted: #78716c;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #12100e;
+    --surface: #1c1917;
+    --surface-2: #26221f;
+    --border: #36312c;
+    --text: #f5f2ee;
+    --muted: #a8a29e;
+    color-scheme: dark;
+  }
+}
+
+html,
+body {
+  background: var(--bg);
+  color: var(--text);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+}
+.muted {
+  color: var(--muted);
+}
+.surface-2 {
+  background: var(--surface-2);
+}
+.border-app {
+  border-color: var(--border);
+}
+
+.input {
+  width: 100%;
+  min-height: 44px;
+  border-radius: 0.75rem;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  padding: 0.5rem 0.75rem;
+  font-size: 16px; /* 16px stops iOS zooming into inputs */
+  color: var(--text);
+}
+.input:focus {
+  outline: 2px solid var(--color-crust-400);
+  outline-offset: 0;
+}
+textarea.input {
+  min-height: 140px;
+}
+.label {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+  color: var(--muted);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px; /* thumb-sized touch target */
+  padding: 0 1rem;
+  border-radius: 0.75rem;
+  font-weight: 600;
+  font-size: 0.95rem;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  transition: transform 0.05s, opacity 0.15s;
+  white-space: nowrap;
+}
+.btn:active {
+  transform: scale(0.98);
+}
+.btn:disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+.btn-primary {
+  background: var(--color-crust-500);
+  border-color: var(--color-crust-500);
+  color: #fff;
+}
+.btn-danger {
+  color: #dc2626;
+}
+.btn-sm {
+  min-height: 36px;
+  padding: 0 0.75rem;
+  font-size: 0.85rem;
+}
+
+.pb-nav {
+  padding-bottom: calc(88px + env(safe-area-inset-bottom));
+}
+@media (min-width: 768px) {
+  .pb-nav {
+    padding-bottom: 2rem;
+  }
+}
