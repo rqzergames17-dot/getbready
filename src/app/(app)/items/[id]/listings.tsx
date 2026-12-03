@@ -69,7 +69,7 @@ export function ListingsPanel({ itemId, sold, markets, listings }: { itemId: str
                 />
                 <MarketDot id={m.id} />
                 {name(m.id)}
-                {m.mode === "mock" && <span className="muted text-[10px]">demo</span>}
+                {m.mode === "mock" && <span className="text-[10px] font-bold text-red-600">DEMO, won&apos;t post</span>}
               </label>
             ))}
           </div>

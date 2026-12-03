@@ -50,7 +50,7 @@ export const MARKETPLACES: Record<MarketplaceId, MarketplaceInfo> = {
     name: "eBay",
     group: "core",
     color: "#0064d2",
-    modes: ["api", "mock"],
+    modes: ["api", "assisted", "mock"],
     titleMax: 80,
     descriptionMax: 4000,
     photosMax: 24,
@@ -239,7 +239,7 @@ export const MARKETPLACES: Record<MarketplaceId, MarketplaceInfo> = {
     name: "Shopify",
     group: "luxury_social",
     color: "#95bf47",
-    modes: ["api", "mock"],
+    modes: ["api", "assisted", "mock"],
     titleMax: 255,
     descriptionMax: 10000,
     photosMax: 50,
@@ -275,7 +275,7 @@ export function apiConfigured(id: MarketplaceId): boolean {
 
 export function defaultMode(id: MarketplaceId): ConnectionMode {
   const modes = MARKETPLACES[id].modes;
-  if (modes[0] === "api") return apiConfigured(id) ? "api" : "mock";
+  if (modes[0] === "api") return apiConfigured(id) ? "api" : "assisted";
   return modes[0];
 }
 
@@ -283,5 +283,5 @@ export const MODE_LABELS: Record<ConnectionMode, string> = {
   api: "Official API (fully automatic)",
   extension: "Browser extension (fills the form, you click List)",
   assisted: "Assisted (copy & paste helpers)",
-  mock: "Demo mode (simulated, nothing is posted)",
+  mock: "DEMO: fake, nothing is actually posted",
 };
