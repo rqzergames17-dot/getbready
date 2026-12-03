@@ -6,3 +6,4 @@ uploads
 *.tsbuildinfo
 next-env.d.ts
 /extension.zip
+.claude/worktrees/
