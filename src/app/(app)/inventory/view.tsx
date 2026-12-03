@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { CheckSquare, Rocket, Sparkles, Square, Tag, Trash2, Archive, X } from "lucide-react";
-import { MARKETPLACES, isMarketplaceId } from "@/lib/marketplaces/registry";
+import { DEFAULT_CROSSLIST, MARKETPLACES, isMarketplaceId } from "@/lib/marketplaces/registry";
 import { formatCents, parseDollars } from "@/lib/money";
 import { postJson } from "@/lib/client/resize";
 import { Empty, MarketDot, StatusBadge } from "@/components/ui";
@@ -33,7 +33,7 @@ export function InventoryView({ rows, markets, aiReady }: { rows: Row[]; markets
   const [selectMode, setSelectMode] = useState(false);
   const [pending, start] = useTransition();
   const [panel, setPanel] = useState<"crosslist" | "edit" | null>(null);
-  const [picked, setPicked] = useState<string[]>(["ebay", "poshmark", "mercari", "depop"]);
+  const [picked, setPicked] = useState<string[]>(() => [...DEFAULT_CROSSLIST]);
   const [msg, setMsg] = useState<string | null>(null);
   const [pricePct, setPricePct] = useState("");
   const [bin, setBin] = useState("");

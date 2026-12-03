@@ -16,6 +16,7 @@ export function AssistHelper(props: {
   removing: boolean;
   fields: Field[];
   photos: string[];
+  note?: string;
 }) {
   const router = useRouter();
   const [copied, setCopied] = useState<string | null>(null);
@@ -73,6 +74,7 @@ export function AssistHelper(props: {
         </a>
       </div>
       {photoMsg && <p className="muted text-sm">{photoMsg}</p>}
+      {props.note && <p className="muted text-xs">{props.note}</p>}
 
       <div className="flex flex-col gap-2">
         {props.fields.map((f) => (

@@ -44,8 +44,14 @@ export function ClaudeAppHelper({ itemId, photos, open }: { itemId: string; phot
     setBusy(true);
     setError(null);
     try {
-      const r = await postJson<{ pricing: { low: number; high: number; why: string } }>(`/api/items/${itemId}/manual`, { text });
-      setDone(r.pricing.low ? `Filled! Claude's price range: $${r.pricing.low}–$${r.pricing.high}. ${r.pricing.why}` : "Filled!");
+      const r = await postJson<{ styleCode?: string; pricing: { low: number; high: number; why: string } }>(`/api/items/${itemId}/manual`, { text });
+      const parts = [
+        "Filled!",
+        r.pricing.low ? `Claude's price range: $${r.pricing.low}–$${r.pricing.high}. ${r.pricing.why}` : "",
+        r.styleCode ? `Style code ${r.styleCode}: check it against the tag letter by letter.` : "",
+        "Set “Lowest you'll take” yourself from your cost and sold comps.",
+      ];
+      setDone(parts.filter(Boolean).join(" "));
       setText("");
       router.refresh();
     } catch (e) {

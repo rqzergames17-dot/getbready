@@ -41,6 +41,13 @@ export function buildCategory(gender: string, top: string, sub: string): string 
   return [gender, top, sub].filter(Boolean).join(" > ");
 }
 
+/** Starter measurement rows for a category, so the seller measures what buyers ask about. */
+export function starterMeasurements(top: string, sub = ""): string[] {
+  if (top === "Bottoms" || (top === "Activewear" && sub === "Bottoms")) return ["Waist (flat)", "Inseam", "Front rise", "Thigh", "Leg opening"];
+  if (top === "Tops" || top === "Outerwear" || (top === "Activewear" && sub === "Tops")) return ["Pit to pit", "Length", "Shoulder", "Sleeve"];
+  return ["Pit to pit", "Length"];
+}
+
 // ---------- Per-marketplace mapping ----------
 
 const DEPARTMENT_LABELS: Partial<Record<MarketplaceId, Record<string, string>>> = {
@@ -59,6 +66,14 @@ const CATEGORY_RENAMES: Partial<Record<MarketplaceId, Record<string, string>>> =
   poshmark: { "Hoodies & Sweatshirts": "Sweatshirts & Hoodies", Outerwear: "Jackets & Coats", Bottoms: "Pants & Jumpsuits" },
   mercari: { Tops: "Tops & blouses", "Hoodies & Sweatshirts": "Hoodies", Bottoms: "Pants" },
   depop: { "Hoodies & Sweatshirts": "Hoodies", Bottoms: "Bottoms" },
+  // Grailed menswear subcategory names as seen on grailed.com (they can change, so the helper says "pick this").
+  grailed: {
+    "Hoodies & Sweatshirts": "Sweatshirts & Hoodies",
+    Sweaters: "Sweaters & Knitwear",
+    Shirts: "Button Ups",
+    Jeans: "Denim",
+    Pants: "Casual Pants",
+  },
 };
 
 /**
@@ -89,6 +104,9 @@ export function mapCondition(market: MarketplaceId, c: string): string {
       return { nwt: "Brand new", nwot: "Like new", excellent: "Used - Excellent", good: "Used - Good", fair: "Used - Fair" }[cond];
     case "poshmark":
       return cond === "nwt" ? "New With Tags" : "Not New With Tags";
+    case "grailed":
+      // Grailed's own condition options.
+      return { nwt: "New/Never Worn", nwot: "New/Never Worn", excellent: "Gently Used", good: "Used", fair: "Very Worn" }[cond];
     default:
       return CONDITION_LABELS[cond];
   }
@@ -139,6 +157,27 @@ export function applyPriceRules(baseCents: number, rules: ConnectionSettings = {
     default:
       return p;
   }
+}
+
+/** Smallest price drop that's worth making: Grailed and Poshmark only notify likers at 10% or more. */
+export const MIN_DROP_PERCENT = 10;
+
+/**
+ * The next automatic price drop, or null when it shouldn't happen:
+ * no floor set (never drop blind), already at/below the floor, or the floor
+ * would clamp the drop below 10% (a small drop notifies nobody).
+ */
+export function nextDropPrice(priceCents: number, floorCents: number | null | undefined, pct: number): number | null {
+  if (floorCents == null || priceCents <= floorCents) return null;
+  const p = Math.max(pct || 0, MIN_DROP_PERCENT);
+  const next = Math.max(floorCents, Math.round(priceCents * (1 - p / 100)));
+  if ((priceCents - next) * 100 < priceCents * MIN_DROP_PERCENT) return null;
+  return next;
+}
+
+/** Counter for an offer below your floor: halfway between offer and list (whole dollars), never below the floor. */
+export function counterOffer(offerCents: number, listCents: number, floorCents: number): number {
+  return Math.max(floorCents, Math.round((offerCents + listCents) / 200) * 100);
 }
 
 // ---------- Text fitting ----------

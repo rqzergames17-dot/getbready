@@ -144,6 +144,8 @@ function aspects(d: ListingDraft): Record<string, string[]> {
   if (dept) a.Department = [dept];
   const sub = d.canonicalCategory.split(">").pop()?.trim();
   if (sub) a.Type = [sub];
+  // Extra item specifics from the listing (Style Code, Product Line, ...); the fields above win.
+  for (const s of d.itemSpecifics) if (s.name && s.value && !a[s.name]) a[s.name] = [s.value];
   return a;
 }
 

@@ -65,6 +65,17 @@ export type ConnectionSettings = {
   autoDelist?: boolean;
 };
 
+export type PlatformCopy = {
+  productName?: string;
+  ebayTitle?: string;
+  grailedTitle?: string;
+  poshmarkTitle?: string;
+  depopFirstLine?: string;
+  grailedTags?: string[];
+  depopHashtags?: string[];
+  ebaySpecifics?: { name: string; value: string }[];
+};
+
 export const listingTemplates = pgTable("listing_templates", {
   id: uuid("id").primaryKey().defaultRandom(),
   userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
@@ -95,6 +106,11 @@ export const inventoryItems = pgTable(
     material: text("material").notNull().default(""),
     condition: text("condition").notNull().default(""), // nwt | nwot | excellent | good | fair
     tags: jsonb("tags").$type<string[]>().notNull().default([]),
+    // Designer facts copied from the tags (empty / null when not printed on a tag; never guessed).
+    styleCode: text("style_code").notNull().default(""),
+    retailPriceCents: integer("retail_price_cents"),
+    // Per-marketplace titles, tags and item specifics (empty = use the shared title/tags).
+    platformCopy: jsonb("platform_copy").$type<PlatformCopy>().notNull().default({}),
     priceCents: integer("price_cents"),
     floorPriceCents: integer("floor_price_cents"),
     costCents: integer("cost_cents").notNull().default(0),

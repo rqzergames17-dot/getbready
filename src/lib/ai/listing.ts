@@ -3,7 +3,8 @@ import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod/v4";
 import { aiThumbnail } from "@/lib/storage";
 import { CATEGORY_TREE, CONDITIONS, GENDERS, buildCategory } from "@/lib/marketplaces/mapping";
-import type { ListingTemplate } from "@/db/schema";
+import { cleanPlatformCopy } from "@/lib/marketplaces/platform-copy";
+import type { ListingTemplate, PlatformCopy } from "@/db/schema";
 
 const MODEL = "claude-opus-5-5";
 
@@ -28,9 +29,30 @@ export const GeneratedListingSchema = z.object({
   price_high_usd: z.number(),
   pricing_rationale: z.string().describe("One or two sentences on why this price"),
   low_confidence_fields: z.array(z.string()).describe("Field names you were unsure about"),
+  style_code: z
+    .string()
+    .describe("Style/SKU code copied exactly as printed on a hang tag, care label or sample tag. Empty if not visible or any character is unreadable"),
+  product_name: z.string().describe("The brand's own product name, only if printed on a tag. Empty otherwise"),
+  retail_price_usd: z.number().describe("Retail price printed on a tag, in USD. 0 if no price tag is visible"),
+  platform_copy: z.object({
+    ebay_title: z.string().describe("eBay title, max 80 characters"),
+    grailed_title: z.string().describe("Grailed title: 3-6 words, no brand name"),
+    poshmark_title: z.string().describe("Poshmark title, max 80 characters"),
+    depop_first_line: z.string().describe("Depop first line: one sentence, max 100 characters"),
+    grailed_tags: z.array(z.string()).describe("Up to 10 lowercase Grailed tags, each max 32 characters"),
+    depop_hashtags: z.array(z.string()).describe("Up to 5 Depop hashtags, without the # sign"),
+    ebay_item_specifics: z
+      .array(z.object({ name: z.string(), value: z.string() }))
+      .describe("eBay item specifics, only facts that are visible or given. Omit unknowns"),
+  }),
 });
 
-export type GeneratedListing = z.infer<typeof GeneratedListingSchema> & { mock: boolean; category: string };
+export type GeneratedListing = z.infer<typeof GeneratedListingSchema> & {
+  mock: boolean;
+  category: string;
+  /** platform_copy, cleaned and capped, in the shape stored on the item. */
+  platformCopy: PlatformCopy;
+};
 
 export type TemplateOptions = Pick<ListingTemplate, "tone" | "style" | "footer" | "extraInstructions">;
 
@@ -50,18 +72,35 @@ function systemPrompt(t: TemplateOptions) {
   const tree = Object.entries(CATEGORY_TREE)
     .map(([top, subs]) => `- ${top}: ${subs.join(", ")}`)
     .join("\n");
-  return `You write resale listings for secondhand clothing, shoes and accessories sold on Poshmark, eBay, Mercari and Depop.
+  return `You write resale listings for secondhand and designer clothing, shoes and accessories sold on eBay, Grailed, Poshmark, Depop and Mercari.
 
-Look closely at every photo: brand labels, size tags, care/fabric labels, flaws, and style. Only state what the photos support. If a tag isn't visible, leave that field empty (or best-guess and list it in low_confidence_fields). Never invent a brand.
+Look closely at every photo: brand labels, size tags, care/fabric labels, hang tags, flaws, and style. Only state what the photos support. If a tag isn't visible, leave that field empty (or best-guess and list it in low_confidence_fields). Never invent a brand.
 
 Categories (pick category_top and one matching category_sub):
 ${tree}
 
 Condition: nwt = new with tags attached, nwot = new without tags/never worn, excellent = worn lightly with no visible flaws, good = normal wear, fair = visible flaws.
 
-Pricing: suggest what this realistically SELLS for used on resale marketplaces (sold prices, not asking prices), based on brand, item type, and condition. You have no live sales data, so give an honest range.
+Pricing: suggest what this realistically SELLS for on resale marketplaces (sold prices, not asking prices), based on brand, item type, and condition. You have no live sales data, so give an honest range.
 
-Description style: ${t.style === "paragraph" ? "2-3 short paragraphs" : "a one-line hook followed by short bullet points (use '• ')"}. Tone: ${t.tone}. Mention flaws plainly. Do not include measurements you can't see, hashtags, or shipping promises.${t.extraInstructions ? `\n\nSeller's extra instructions: ${t.extraInstructions}` : ""}`;
+Description style: ${t.style === "paragraph" ? "2-3 short paragraphs" : "a one-line hook followed by short bullet points (use '• ')"}. Tone: ${t.tone}. Mention flaws plainly. Do not include measurements you can't see, hashtags, or shipping promises.
+
+Designer/streetwear rules (use these when the brand is a designer or streetwear label, or a tag shows a retail price above $150):
+- style_code: copy the style/SKU code EXACTLY as printed on the hang tag, care label or sample tag, character for character. If any character is unreadable, return "" and add "style_code" to low_confidence_fields. Never build, complete or guess a code.
+- product_name: the brand's own product name only if it is printed on a tag; otherwise "". retail_price_usd: only a price printed on a tag; otherwise 0.
+- Never name another brand anywhere: not in titles, tags, hashtags or the description (no "like X", "X style", "similar to X").
+- If labels are cut, marked or stamped, or a "sample" tag is visible, say so plainly in condition_notes.
+- Mention where it was bought only if the seller's notes say so. Never claim receipts, proof of purchase or provenance the notes don't state.
+- Pricing: use designer resale sold prices, not thrift prices, and say "check sold comps for the style code" in pricing_rationale.
+- If the seller's notes say a matching piece is also listed, add one line to the description: "Matching [piece] also listed, ask for a bundle price."
+
+Per-platform copy (platform_copy), for every item:
+- ebay_title and poshmark_title: Brand + product name or line + colorway + item type + size (+ "NWT" only if retail tags are attached). Max 80 characters.
+- grailed_title: 3-6 words with NO brand name (Grailed has a separate Designer field). Use the brand's product name + key detail + color.
+- depop_first_line: one sentence, max 100 characters: brand + item + color + size + condition.
+- grailed_tags: up to 10, lowercase, each max 32 characters. depop_hashtags: up to 5, without "#".
+- ebay_item_specifics: only facts that are visible or given, from: Department, Type, Style, Size Type, Color, Material, Product Line, Theme, Pattern, Style Code. Leave out anything unknown.
+- "title" is the general title used everywhere else: Brand + item type + key details + size, max 80 characters.${t.extraInstructions ? `\n\nSeller's extra instructions: ${t.extraInstructions}` : ""}`;
 }
 
 export class NoAiKeyError extends Error {
@@ -90,7 +129,19 @@ const MANUAL_KEYS = `{
   "price_low_usd": 0,
   "price_high_usd": 0,
   "pricing_rationale": "one sentence",
-  "low_confidence_fields": ["fields you were unsure about"]
+  "low_confidence_fields": ["fields you were unsure about"],
+  "style_code": "style/SKU code copied exactly from a tag, or \\"\\"",
+  "product_name": "the brand's product name if printed on a tag, or \\"\\"",
+  "retail_price_usd": 0,
+  "platform_copy": {
+    "ebay_title": "max 80 characters",
+    "grailed_title": "3-6 words, no brand",
+    "poshmark_title": "max 80 characters",
+    "depop_first_line": "one sentence, max 100 characters",
+    "grailed_tags": ["up to 10 lowercase tags"],
+    "depop_hashtags": ["up to 5, no #"],
+    "ebay_item_specifics": [{ "name": "Department", "value": "Men" }]
+  }
 }`;
 
 /** The full prompt the seller pastes into the Claude app along with their photos. */
@@ -103,6 +154,16 @@ I've attached photos of one item.${hint ? ` My notes: ${hint}` : ""}
 Reply with ONLY a JSON object (no other text) with exactly these keys:
 ${MANUAL_KEYS}`;
 }
+
+const EMPTY_COPY: z.infer<typeof GeneratedListingSchema>["platform_copy"] = {
+  ebay_title: "",
+  grailed_title: "",
+  poshmark_title: "",
+  depop_first_line: "",
+  grailed_tags: [],
+  depop_hashtags: [],
+  ebay_item_specifics: [],
+};
 
 // Lenient version of the schema: Claude-app replies sometimes use "$48" or skip empty fields.
 const money = z.preprocess((v) => (typeof v === "string" ? Number(v.replace(/[$,\s]/g, "")) : v), z.number());
@@ -129,6 +190,21 @@ const ManualSchema = z.object({
   price_high_usd: money.catch(0),
   pricing_rationale: str,
   low_confidence_fields: z.array(z.string()).catch([]),
+  // Newer keys: every one has a default, so replies from the older prompt (without them) still parse.
+  style_code: str.catch(""),
+  product_name: str.catch(""),
+  retail_price_usd: money.catch(0),
+  platform_copy: z
+    .object({
+      ebay_title: str.catch(""),
+      grailed_title: str.catch(""),
+      poshmark_title: str.catch(""),
+      depop_first_line: str.catch(""),
+      grailed_tags: z.array(str).catch([]),
+      depop_hashtags: z.array(str).catch([]),
+      ebay_item_specifics: z.array(z.object({ name: str, value: str })).catch([]),
+    })
+    .catch(EMPTY_COPY),
 });
 
 /** Turn whatever the seller pasted from the Claude app into a listing. Throws a plain-English error if it can't. */
@@ -148,7 +224,7 @@ export function parseManualListing(pasted: string, template?: TemplateOptions | 
   return finalize(r.data, template ?? DEFAULT_TEMPLATE, false);
 }
 
-/** Generate a listing from photo storage keys (first 8 are sent). */
+/** Generate a listing from photo storage keys (first 12 are sent). */
 export async function generateListing(photoKeys: string[], template?: TemplateOptions | null, hint?: string): Promise<GeneratedListing> {
   const t = template ?? DEFAULT_TEMPLATE;
   if (!aiConfigured()) {
@@ -158,7 +234,7 @@ export async function generateListing(photoKeys: string[], template?: TemplateOp
   }
 
   const images = await Promise.all(
-    photoKeys.slice(0, 8).map(async (k) => ({
+    photoKeys.slice(0, 12).map(async (k) => ({
       type: "image" as const,
       source: { type: "base64" as const, media_type: "image/jpeg" as const, data: (await aiThumbnail(k)).toString("base64") },
     })),
@@ -197,13 +273,30 @@ function finalize(g: z.infer<typeof GeneratedListingSchema>, t: TemplateOptions,
     description += `\n\nCondition notes: ${g.condition_notes}`;
   }
   if (t.footer) description += `\n\n${t.footer}`;
+  // A style code is copied from a tag, never guessed: keep it exactly, only trimming outer whitespace.
+  const styleCode = g.style_code.trim();
+  const productName = g.product_name.trim();
+  const pc = g.platform_copy;
   return {
     ...g,
     title: g.title.slice(0, 80),
     description,
     category_sub: sub,
     category: buildCategory(genderLabel, g.category_top, sub),
+    style_code: styleCode,
+    product_name: productName,
+    retail_price_usd: g.retail_price_usd > 0 ? g.retail_price_usd : 0,
     mock,
+    platformCopy: cleanPlatformCopy({
+      productName,
+      ebayTitle: pc.ebay_title,
+      grailedTitle: pc.grailed_title,
+      poshmarkTitle: pc.poshmark_title,
+      depopFirstLine: pc.depop_first_line,
+      grailedTags: pc.grailed_tags,
+      depopHashtags: pc.depop_hashtags,
+      ebaySpecifics: pc.ebay_item_specifics,
+    }),
   };
 }
 
@@ -270,5 +363,9 @@ function mockListing(photoCount: number, hint?: string): z.infer<typeof Generate
     price_high_usd: Math.round(s.price * 1.25),
     pricing_rationale: "Demo estimate. Real AI pricing needs an API key.",
     low_confidence_fields: ["size"],
+    style_code: "",
+    product_name: "",
+    retail_price_usd: 0,
+    platform_copy: EMPTY_COPY,
   };
 }

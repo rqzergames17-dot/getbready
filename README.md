@@ -24,7 +24,7 @@ Read this first, so nothing surprises you.
 | The RealReal | Consignment only: record payouts as sales. |
 | Sale detection on no-API marketplaces | **Real:** the worker reads "you made a sale" emails over IMAP. Email formats aren't published, so anything it can't match confidently is flagged for review instead of guessed. |
 | Closet sharing and offers to likers | **Demo only, on purpose.** Automating these on Poshmark, Mercari or Depop breaks their rules and is how accounts get banned. |
-| Platform fee numbers | **Estimates** that pre-fill each sale. Fees change, so edit them to match the real payout. |
+| Platform fee numbers | **Estimates** that pre-fill each sale and drive the "What you'd get" preview on each item. eBay, Grailed, Poshmark, Mercari, Depop and Vinted were checked on 2026-12-03 (eBay and Depop fees include an assumed 8% sales tax); the rest are marked unverified. Fees change, so edit them to match the real payout. |
 
 ---
 
@@ -36,7 +36,7 @@ Requirements: Node 22.12+ and PostgreSQL 13+ (or Docker).
 npm install
 cp .env.example .env          # then edit DATABASE_URL
 npm run setup                 # prints SESSION_SECRET + push keys: paste them into .env
-npm run db:push               # creates the tables
+npm run db:push               # creates the tables (run it again after every update)
 npm run db:seed               # optional: demo data, login demo@getbready.app / demo1234
 npm run dev                   # http://localhost:3000
 npm run worker                # in a second terminal: automations + sale detection

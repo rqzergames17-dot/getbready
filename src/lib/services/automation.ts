@@ -2,6 +2,7 @@ import { and, eq, inArray, isNotNull, lte } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { AutomationRule } from "@/db/schema";
 import { buildDraft, getAdapter, isMarketplaceId, MARKETPLACES, type MarketplaceId } from "@/lib/marketplaces";
+import { MIN_DROP_PERCENT, nextDropPrice } from "@/lib/marketplaces/mapping";
 import { formatCents } from "@/lib/money";
 import { connectionMode, getConnection } from "./connections";
 import { crosslist } from "./crosslist";
@@ -153,13 +154,17 @@ async function priceDrop(rule: AutomationRule): Promise<string> {
   const itemIds = [...new Set(stale.map((l) => l.itemId))];
   const manual: string[] = [];
   let dropped = 0;
+  let noFloor = 0;
   for (const itemId of itemIds) {
     const [item] = await db.select().from(schema.inventoryItems).where(eq(schema.inventoryItems.id, itemId));
     if (!item?.priceCents || item.status === "sold") continue;
     if (item.lastPriceDropAt && Date.now() - item.lastPriceDropAt.getTime() < minDays * DAY) continue;
-    const floor = item.floorPriceCents ?? 0;
-    const next = Math.max(floor, Math.round(item.priceCents * (1 - pct / 100)));
-    if (next >= item.priceCents) continue; // already at the floor
+    if (item.floorPriceCents == null) {
+      noFloor++; // never drop an item without a "lowest you'll take"
+      continue;
+    }
+    const next = nextDropPrice(item.priceCents, item.floorPriceCents, pct);
+    if (next == null) continue; // at the floor, or the floor leaves less than a 10% drop
     await db.update(schema.inventoryItems).set({ priceCents: next, lastPriceDropAt: new Date() }).where(eq(schema.inventoryItems.id, itemId));
     const photos = await db.select().from(schema.itemPhotos).where(eq(schema.itemPhotos.itemId, itemId));
     for (const l of stale.filter((s) => s.itemId === itemId)) {
@@ -184,7 +189,11 @@ async function priceDrop(rule: AutomationRule): Promise<string> {
       url: "/inventory",
     });
   }
-  return dropped ? `dropped price ${pct}% on ${dropped} item(s)` : "";
+  const parts = [
+    dropped ? `dropped price ${Math.max(pct, MIN_DROP_PERCENT)}% on ${dropped} item(s)` : "",
+    noFloor ? `skipped ${noFloor} item(s) with no floor set` : "",
+  ];
+  return parts.filter(Boolean).join("; ");
 }
 
 /**

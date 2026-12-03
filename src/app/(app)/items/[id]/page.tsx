@@ -1,12 +1,22 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { and, desc, eq } from "drizzle-orm";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, ExternalLink } from "lucide-react";
+import { compsLinks, compsQuery } from "@/lib/marketplaces/comps";
 import { db, schema } from "@/db";
 import { requireUser } from "@/lib/auth";
 import { fileUrl } from "@/lib/storage";
 import { ensureConnections } from "@/lib/services/connections";
-import { MARKETPLACES, isMarketplaceId } from "@/lib/marketplaces/registry";
+import {
+  DEFAULT_CROSSLIST,
+  MARKETPLACES,
+  ebayAuthenticityHint,
+  estimateFeesCents,
+  isMarketplaceId,
+  type MarketplaceId,
+} from "@/lib/marketplaces/registry";
+import { applyPriceRules } from "@/lib/marketplaces/mapping";
+import { Payouts, type PayoutRow } from "./payouts";
 import { formatCents, netProfitCents, roiPercent } from "@/lib/money";
 import { StatusBadge } from "@/components/ui";
 import { PhotoManager } from "./photos";
@@ -39,6 +49,34 @@ export default async function ItemPage({ params, searchParams }: { params: Promi
   const markets = conns
     .filter((c) => isMarketplaceId(c.marketplace) && MARKETPLACES[c.marketplace].listsItems)
     .map((c) => ({ id: c.marketplace, mode: c.mode, connected: c.status === "connected" }));
+
+  // Net payout per marketplace: the default picks, Depop and Poshmark, plus anywhere it's listed.
+  const payoutMarkets = [...new Set<string>([...DEFAULT_CROSSLIST, "depop", "poshmark", ...listings.map((l) => l.marketplace)])].filter(
+    (m): m is MarketplaceId => isMarketplaceId(m) && MARKETPLACES[m].listsItems,
+  );
+  const payoutRows: PayoutRow[] = item.priceCents
+    ? payoutMarkets.map((m) => {
+        const settings = conns.find((c) => c.marketplace === m)?.settings ?? {};
+        const list = applyPriceRules(item.priceCents!, settings);
+        const fees = estimateFeesCents(m, list);
+        const floor = item.floorPriceCents;
+        const floorNet = floor ? floor - estimateFeesCents(m, floor) : null;
+        return {
+          marketplace: m,
+          name: MARKETPLACES[m].name,
+          listCents: list,
+          feesCents: fees,
+          netCents: list - fees,
+          profitCents: list - fees - item.costCents,
+          floorNetCents: floorNet,
+          floorProfitCents: floorNet == null ? null : floorNet - item.costCents,
+          verified: !!MARKETPLACES[m].fees.verifiedAt,
+          hint: m === "ebay" ? ebayAuthenticityHint(item.brand, item.gender, list) : null,
+        };
+      })
+    : [];
+  const verifiedAt = MARKETPLACES.grailed.fees.verifiedAt ?? "";
+  const compsQ = compsQuery(item);
 
   return (
     <div className="flex flex-col gap-4">
@@ -82,7 +120,7 @@ export default async function ItemPage({ params, searchParams }: { params: Promi
       )}
 
       <div className="grid gap-4 lg:grid-cols-[1fr_380px]">
-        <div className="flex flex-col gap-4">
+        <div className="flex min-w-0 flex-col gap-4">
           <PhotoManager
             aiReady={aiReady}
             itemId={item.id}
@@ -92,7 +130,25 @@ export default async function ItemPage({ params, searchParams }: { params: Promi
           {/* key: remount the form when the listing is filled from outside, so it shows the new values */}
           <ItemForm key={item.updatedAt.toISOString()} item={item} />
         </div>
-        <div className="flex flex-col gap-4">
+        <div className="flex min-w-0 flex-col gap-4">
+          {payoutRows.length > 0 && item.status !== "sold" && (
+            <Payouts rows={payoutRows} floorCents={item.floorPriceCents} costCents={item.costCents} verifiedAt={verifiedAt} />
+          )}
+          {compsQ && item.status !== "sold" && (
+            <div className="card p-4">
+              <h3 className="mb-1 font-bold">Check sold prices</h3>
+              <p className="muted mb-2 truncate text-xs">Searching: {compsQ}</p>
+              <div className="flex flex-wrap gap-2">
+                {compsLinks(compsQ).map((l) => (
+                  <a key={l.label} className="btn btn-sm" href={l.url} target="_blank" rel="noreferrer">
+                    <ExternalLink size={14} /> {l.label}
+                    {l.hint && <span className="muted text-[11px] font-normal">({l.hint})</span>}
+                  </a>
+                ))}
+              </div>
+              <p className="muted mt-2 text-xs">Write 3 sold prices + dates in Private notes, then set your price and &ldquo;Lowest you&apos;ll take&rdquo;.</p>
+            </div>
+          )}
           <ListingsPanel
             itemId={item.id}
             sold={item.status === "sold"}

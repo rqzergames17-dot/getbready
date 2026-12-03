@@ -42,7 +42,13 @@ async function applyListing(itemId: string, g: GeneratedListing, overwrite: bool
       tags: pick(item.tags, g.style_tags, (v) => v.length === 0),
       measurements: pick(item.measurements, measurements, (v) => Object.keys(v).length === 0),
       priceCents: pick(item.priceCents, cents(g.suggested_price_usd), (v) => !v),
-      floorPriceCents: pick(item.floorPriceCents, cents(g.price_low_usd), (v) => !v),
+      // floorPriceCents is left alone on purpose: "lowest you'll take" must come from
+      // the seller's cost and sold comps, not from a guess based on photos.
+      // Designer facts: an empty reply (older prompt, or unreadable tag) never wipes what's there.
+      styleCode: g.style_code && (overwrite || !item.styleCode.trim()) ? g.style_code : item.styleCode,
+      retailPriceCents: cents(g.retail_price_usd) && (overwrite || !item.retailPriceCents) ? cents(g.retail_price_usd) : item.retailPriceCents,
+      platformCopy:
+        Object.keys(g.platformCopy).length && (overwrite || Object.keys(item.platformCopy).length === 0) ? g.platformCopy : item.platformCopy,
       aiGenerated: true,
       aiConfidence: confidence,
       updatedAt: new Date(),

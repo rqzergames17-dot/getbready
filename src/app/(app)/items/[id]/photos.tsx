@@ -52,7 +52,7 @@ export function PhotoManager({ itemId, photos, aiReady }: { itemId: string; phot
   return (
     <div className="card p-4">
       <div className="mb-3 flex items-center justify-between gap-2">
-        <h3 className="font-bold">Photos ({photos.length}/12)</h3>
+        <h3 className="font-bold">Photos ({photos.length}/16)</h3>
         <div className="flex gap-2">
           {aiReady && (
             <button
@@ -66,7 +66,7 @@ export function PhotoManager({ itemId, photos, aiReady }: { itemId: string; phot
               <Sparkles size={16} /> Regenerate
             </button>
           )}
-          <button className="btn btn-sm" disabled={!!busy || photos.length >= 12} onClick={() => input.current?.click()}>
+          <button className="btn btn-sm" disabled={!!busy || photos.length >= 16} onClick={() => input.current?.click()}>
             <ImagePlus size={16} /> Add
           </button>
         </div>
@@ -119,6 +119,19 @@ export function PhotoManager({ itemId, photos, aiReady }: { itemId: string; phot
       )}
       {busy && <p className="muted mt-2 text-sm">{busy}</p>}
       {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
+      <details className="mt-3 text-sm">
+        <summary className="cursor-pointer font-semibold">Designer shot list</summary>
+        <ul className="muted mt-2 list-disc pl-5 text-xs leading-relaxed">
+          <li>Front and back, flat or on a hanger</li>
+          <li>Brand / neck label and size tag</li>
+          <li>Care tag (Grailed asks for brand and care tag photos)</li>
+          <li>Hang tag showing the style code</li>
+          <li>Logo, print or paint close-ups</li>
+          <li>Any sample marks, cut labels or flaws</li>
+          <li>Measurement shots with the tape visible</li>
+        </ul>
+        <p className="muted mt-2 text-xs">Keep receipts and sample-sale emails private. Don&apos;t upload them here.</p>
+      </details>
     </div>
   );
 }

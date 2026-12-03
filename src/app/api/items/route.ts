@@ -7,7 +7,7 @@ import { nextSku } from "@/lib/services/items";
 // Create a draft item, optionally with photos (multipart "photos"). Used by Snap & List.
 export const POST = withUser(async (req, user) => {
   const form = await req.formData().catch(() => null);
-  const files = (form?.getAll("photos") ?? []).filter((f): f is File => f instanceof File && f.size > 0).slice(0, 12);
+  const files = (form?.getAll("photos") ?? []).filter((f): f is File => f instanceof File && f.size > 0).slice(0, 16);
   const [item] = await db
     .insert(schema.inventoryItems)
     .values({

@@ -7,6 +7,7 @@ import type { ConnectionSettings, AutomationConfig } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
 import { randomToken, sha256 } from "@/lib/crypto";
 import { isMarketplaceId, MARKETPLACES, type ConnectionMode, type MarketplaceId } from "@/lib/marketplaces/registry";
+import { cleanPlatformCopy, parseSpecifics, splitList } from "@/lib/marketplaces/platform-copy";
 import { parseDollars } from "@/lib/money";
 import { crosslist, confirmListed, delistOne, type CrosslistOutcome } from "@/lib/services/crosslist";
 import { ownedItems, recomputeItemStatus } from "@/lib/services/items";
@@ -47,6 +48,18 @@ export async function saveItem(itemId: string, form: FormData) {
         .map((t) => t.trim())
         .filter(Boolean),
       measurements,
+      styleCode: str(form, "styleCode"),
+      retailPriceCents: parseDollars(str(form, "retailPrice")),
+      platformCopy: cleanPlatformCopy({
+        productName: item.platformCopy.productName,
+        ebayTitle: str(form, "pc_ebayTitle"),
+        grailedTitle: str(form, "pc_grailedTitle"),
+        poshmarkTitle: str(form, "pc_poshmarkTitle"),
+        depopFirstLine: str(form, "pc_depopFirstLine"),
+        grailedTags: splitList(str(form, "pc_grailedTags")),
+        depopHashtags: splitList(str(form, "pc_depopHashtags"), true),
+        ebaySpecifics: parseSpecifics(String(form.get("pc_ebaySpecifics") ?? "")),
+      }),
       priceCents: parseDollars(str(form, "price")),
       floorPriceCents: parseDollars(str(form, "floorPrice")),
       costCents: parseDollars(str(form, "cost")) ?? 0,

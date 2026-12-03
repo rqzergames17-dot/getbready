@@ -5,7 +5,7 @@ import { Camera, ImagePlus, Sparkles, Star, X, Layers } from "lucide-react";
 import { postJson, resizeImage } from "@/lib/client/resize";
 
 type Pic = { id: string; file: File; url: string };
-const MAX = 12;
+const MAX = 16;
 
 export function SnapAndList({ aiReady }: { aiReady: boolean }) {
   const router = useRouter();

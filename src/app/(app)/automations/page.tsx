@@ -8,7 +8,7 @@ import { RuleCard } from "./rule";
 const DESCRIPTIONS: Record<string, string> = {
   relist_stale:
     "Ends and re-posts listings that have sat too long with few likes, so they look fresh in search. eBay/Shopify/demo run automatically; Poshmark/Mercari/Depop go to the extension queue.",
-  price_drop: "Cuts the price by a percentage on items listed longer than N days, never below your \"lowest you'll take\" price.",
+  price_drop: "Cuts the price by a percentage (at least 10%, the smallest drop Grailed and Poshmark notify likers about) on items listed longer than N days, never below your \"lowest you'll take\" price. Items with no \"lowest you'll take\" are skipped.",
   scheduled_drop: "Publishes items at the date/time you set on them (the \"Scheduled drop\" field on an item).",
   share_closet:
     "DEMO ONLY. Real closet sharing means automating your Poshmark account, which breaks their rules and is the #1 way resellers get banned. Runs only on marketplaces in demo mode.",

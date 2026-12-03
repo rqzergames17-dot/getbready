@@ -16,16 +16,18 @@ export function buildDraft(
   const ordered = [...photos].sort((a, b) => a.position - b.position).slice(0, info.photosMax || 0);
   const keys = ordered.map((p) => p.cleanedPath ?? p.path);
   const base = item.priceCents ?? 0;
-  const description = info.titleMax == null && item.title
-    // Platforms without a title field (Depop, Instagram) lead with the title line.
-    ? `${item.title}\n\n${item.description}`
-    : item.description;
+  const copy = item.platformCopy ?? {};
+  const styleCode = (item.styleCode ?? "").trim();
+  // Platforms without a title field (Depop, Instagram) lead with a first line.
+  const leadLine = (copy.depopFirstLine || item.title).trim();
+  let description = info.titleMax == null && leadLine ? `${leadLine}\n\n${item.description}` : item.description;
+  if (styleCode && !description.toLowerCase().includes(styleCode.toLowerCase())) description = `${description.trimEnd()}\n\nStyle code: ${styleCode}`;
 
   return {
     marketplace: market,
     itemId: item.id,
     sku: item.sku,
-    title: fitText(item.title, info.titleMax),
+    title: fitText(platformTitle(market, item), info.titleMax),
     description: fitText(withMeasurements(description, item.measurements), info.descriptionMax || null),
     priceCents: base > 0 ? applyPriceRules(base, settings) : 0,
     brand: item.brand,
@@ -37,12 +39,36 @@ export function buildDraft(
     material: item.material,
     condition: mapCondition(market, item.condition),
     canonicalCondition: item.condition,
-    tags: item.tags,
+    tags: platformTags(market, item),
     measurements: item.measurements,
     photoUrls: keys.map((k) => signedFileUrl(k)),
     photoKeys: keys,
     weightOz: item.weightOz,
+    styleCode,
+    retailPriceCents: item.retailPriceCents ?? null,
+    itemSpecifics: market === "ebay" ? ebaySpecifics(copy.ebaySpecifics ?? [], styleCode) : [],
   };
+}
+
+/** The marketplace's own title when one was written for it, else the shared title. */
+function platformTitle(market: MarketplaceId, item: InventoryItem): string {
+  const c = item.platformCopy ?? {};
+  const own = market === "ebay" ? c.ebayTitle : market === "grailed" ? c.grailedTitle : market === "poshmark" ? c.poshmarkTitle : "";
+  return (own || item.title).trim();
+}
+
+function platformTags(market: MarketplaceId, item: InventoryItem): string[] {
+  const c = item.platformCopy ?? {};
+  if (market === "grailed" && c.grailedTags?.length) return c.grailedTags;
+  if (market === "depop" && c.depopHashtags?.length) return c.depopHashtags.map((t) => `#${t.replace(/^#+/, "")}`);
+  return item.tags;
+}
+
+/** eBay item specifics; "Style Code" always mirrors the item's style code field. */
+function ebaySpecifics(specs: { name: string; value: string }[], styleCode: string) {
+  const out = specs.filter((s) => s.name.trim() && s.value.trim() && !/^style\s*code$/i.test(s.name.trim()));
+  if (styleCode) out.push({ name: "Style Code", value: styleCode });
+  return out;
 }
 
 function withMeasurements(desc: string, m: Record<string, string>): string {

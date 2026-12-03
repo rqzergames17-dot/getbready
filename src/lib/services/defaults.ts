@@ -10,7 +10,7 @@ export async function seedDefaults(userId: string) {
       name: "Default",
       tone: "friendly and confident",
       style: "bullets",
-      footer: "Ships fast from a smoke-free home. Bundle 2+ items and send an offer!",
+      footer: "Ships within 1–2 business days with tracking. Message me for measurements or more photos.",
     })
     .returning();
   const [user] = await db.select().from(schema.users).where(eq(schema.users.id, userId));

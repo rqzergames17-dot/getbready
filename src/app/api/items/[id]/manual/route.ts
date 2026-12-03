@@ -13,7 +13,7 @@ export const POST = withUser<Ctx>(async (req, user, { params }) => {
   const { text } = (await req.json()) as { text?: string };
   try {
     const g = await applyManualForItem(user, (await params).id, text ?? "");
-    return NextResponse.json({ ok: true, pricing: { low: g.price_low_usd, high: g.price_high_usd, why: g.pricing_rationale } });
+    return NextResponse.json({ ok: true, styleCode: g.style_code, pricing: { low: g.price_low_usd, high: g.price_high_usd, why: g.pricing_rationale } });
   } catch (err) {
     return NextResponse.json({ error: (err as Error).message }, { status: 400 });
   }

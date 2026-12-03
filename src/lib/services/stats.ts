@@ -29,7 +29,7 @@ export function summarize(rows: Array<typeof schema.sales.$inferSelect>) {
 export async function dashboard(userId: string) {
   const now = new Date();
   const tomorrow = new Date(startOfDay(now).getTime() + 86_400_000);
-  const [today, month, recent, pending, statusCounts, ext] = await Promise.all([
+  const [today, month, recent, pending, statusCounts, ext, needsAction] = await Promise.all([
     salesBetween(userId, startOfDay(now), tomorrow),
     salesBetween(userId, startOfMonth(now), tomorrow),
     db.select().from(schema.sales).where(eq(schema.sales.userId, userId)).orderBy(desc(schema.sales.saleDate)).limit(6),
@@ -48,9 +48,26 @@ export async function dashboard(userId: string) {
       .select({ n: sql<number>`count(*)::int` })
       .from(schema.extensionTasks)
       .where(and(eq(schema.extensionTasks.userId, userId), eq(schema.extensionTasks.status, "queued"))),
+    db
+      .select({
+        itemId: schema.platformListings.itemId,
+        marketplace: schema.platformListings.marketplace,
+        errors: schema.platformListings.errors,
+        url: schema.platformListings.url,
+        title: schema.inventoryItems.title,
+        sku: schema.inventoryItems.sku,
+      })
+      .from(schema.platformListings)
+      .innerJoin(schema.inventoryItems, eq(schema.inventoryItems.id, schema.platformListings.itemId))
+      .where(and(eq(schema.platformListings.userId, userId), eq(schema.platformListings.status, "needs_action")))
+      .orderBy(desc(schema.platformListings.updatedAt)),
   ]);
   const counts = Object.fromEntries(statusCounts.map((r) => [r.status, r.n])) as Record<string, number>;
-  return { today: summarize(today), month: summarize(month), recent, pending, counts, extensionQueued: ext[0]?.n ?? 0 };
+  // Sold elsewhere but still live here: the double-sell risk. Same test as the assist page.
+  const toRemove = needsAction
+    .filter((l) => l.errors.some((e) => /remove it|delist/i.test(e)))
+    .map(({ itemId, marketplace, url, title, sku }) => ({ itemId, marketplace, url, title: title || sku }));
+  return { today: summarize(today), month: summarize(month), recent, pending, counts, extensionQueued: ext[0]?.n ?? 0, toRemove };
 }
 
 /** Monthly P&L for a calendar year, including expenses. */

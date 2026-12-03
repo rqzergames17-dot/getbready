@@ -142,7 +142,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                         <label className="col-span-2 flex items-center gap-2 text-sm">
                           <input type="checkbox" name="autoDelist" defaultChecked={c.settings.autoDelist !== false} /> Auto-delist here when it sells elsewhere
                         </label>
-                        <p className="muted col-span-2 text-xs">Fee estimate: {m.fees.note}. Always editable per sale.</p>
+                        <p className="muted col-span-2 text-xs">Fee estimate: {m.fees.note.replace(/\.$/, "")}. {m.fees.verifiedAt ? `Checked ${m.fees.verifiedAt}.` : "Not verified."} Always editable per sale.</p>
                         <div className="col-span-2 flex flex-wrap gap-2">
                           <button className="btn btn-sm btn-primary">Save</button>
                           {needsOauth && (

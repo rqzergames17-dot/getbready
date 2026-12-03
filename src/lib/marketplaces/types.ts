@@ -23,6 +23,9 @@ export type ListingDraft = {
   photoUrls: string[]; // public signed URLs
   photoKeys: string[];
   weightOz: number | null;
+  styleCode: string; // "" when unknown
+  retailPriceCents: number | null;
+  itemSpecifics: { name: string; value: string }[]; // eBay item specifics (empty elsewhere)
 };
 
 export type PublishResult = { externalId: string; url: string | null };

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, ClipboardCopy, ExternalLink, Rocket, Undo2, DollarSign, FlaskConical } from "lucide-react";
-import { MARKETPLACES, MODE_LABELS, isMarketplaceId, type ConnectionMode } from "@/lib/marketplaces/registry";
+import { DEFAULT_CROSSLIST, MARKETPLACES, MODE_LABELS, isMarketplaceId, type ConnectionMode } from "@/lib/marketplaces/registry";
 import { formatCents } from "@/lib/money";
 import { MarketDot, StatusBadge } from "@/components/ui";
 import {
@@ -26,7 +26,7 @@ export function ListingsPanel({ itemId, sold, markets, listings }: { itemId: str
   const [msg, setMsg] = useState<string | null>(null);
   const byMarket = new Map(listings.map((l) => [l.marketplace, l]));
   const available = markets.filter((m) => !["active", "sold"].includes(byMarket.get(m.id)?.status ?? ""));
-  const [pickedRaw, setPicked] = useState<string[]>(() => available.filter((m) => ["ebay", "poshmark", "mercari", "depop"].includes(m.id)).map((m) => m.id));
+  const [pickedRaw, setPicked] = useState<string[]>(() => available.filter((m) => (DEFAULT_CROSSLIST as string[]).includes(m.id)).map((m) => m.id));
   // Drop marketplaces that went live since they were picked.
   const picked = pickedRaw.filter((id) => available.some((m) => m.id === id));
   const [saleFor, setSaleFor] = useState<string | null>(null);

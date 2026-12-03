@@ -30,6 +30,28 @@ export default async function Dashboard() {
         </Link>
       </div>
 
+      {d.toRemove.length > 0 && (
+        <section className="rounded-2xl border-2 border-red-500 bg-red-50 p-4 text-red-950 dark:bg-red-950/40 dark:text-red-100">
+          <div className="mb-2 flex items-center gap-2">
+            <AlertTriangle className="shrink-0 text-red-600" size={22} />
+            <h2 className="font-bold">Sold — remove these listings now so nobody else buys them</h2>
+          </div>
+          <div className="flex flex-col gap-2">
+            {d.toRemove.map((l) => (
+              <Link
+                key={`${l.itemId}-${l.marketplace}`}
+                href={`/assist/${l.itemId}/${l.marketplace}`}
+                className="flex min-h-[44px] items-center gap-3 rounded-xl bg-white/80 px-3 py-2 dark:bg-black/30"
+              >
+                <MarketDot id={l.marketplace} label />
+                <span className="min-w-0 flex-1 truncate text-sm font-medium">{l.title}</span>
+                <span className="shrink-0 text-sm font-semibold text-red-700 dark:text-red-300">Remove</span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Today" value={formatCents(d.today.revenue)} sub={`${d.today.count} sale${d.today.count === 1 ? "" : "s"}`} />
         <Stat label="Today profit" value={formatCents(d.today.net)} tone={d.today.net >= 0 ? "good" : "bad"} />

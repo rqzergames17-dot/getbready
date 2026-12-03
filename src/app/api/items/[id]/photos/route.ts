@@ -5,7 +5,7 @@ import { withUser } from "@/lib/api";
 import { saveImage } from "@/lib/storage";
 import { ownedItems } from "@/lib/services/items";
 
-const MAX_PHOTOS = 12;
+const MAX_PHOTOS = 16;
 
 // Upload one or more photos to an item (multipart field "photos").
 export const POST = withUser<{ params: Promise<{ id: string }> }>(async (req, user, { params }) => {
