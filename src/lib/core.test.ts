@@ -10,7 +10,7 @@ import {
   normalizeSize,
   starterMeasurements,
 } from "./marketplaces/mapping";
-import { ASSUMED_TAX_RATE, DEFAULT_CROSSLIST, MARKETPLACES, ebayAuthenticityHint, estimateFeesCents, feeBreakdown } from "./marketplaces/registry";
+import { ASSUMED_TAX_RATE, DEFAULT_CROSSLIST, MARKETPLACE_IDS, MARKETPLACES, ebayAuthenticityHint, estimateFeesCents, feeBreakdown } from "./marketplaces/registry";
 import { buildDraft } from "./marketplaces/draft";
 import { cleanPlatformCopy, parseSpecifics } from "./marketplaces/platform-copy";
 import { compsLinks, compsQuery } from "./marketplaces/comps";
@@ -153,7 +153,7 @@ describe("mapping", () => {
   });
 
   it("defaults crosslisting to Grailed + eBay and lets Depop take 8 photos", () => {
-    expect(DEFAULT_CROSSLIST).toEqual(["grailed", "ebay"]);
+    expect(DEFAULT_CROSSLIST).toEqual(["vinted", "depop", "mercari"]);
     expect(MARKETPLACES.depop.photosMax).toBe(8);
   });
 
@@ -404,11 +404,18 @@ describe("per-platform drafts", () => {
 describe("sale email parsing", () => {
   it("parses a sale email", () => {
     const p = parseSaleEmail({
-      from: "Poshmark <orders@poshmark.com>",
+      from: "Mercari <no-reply@mercari.com>",
       subject: 'Congrats! You made a sale: "Nike Air Force 1 White Men\'s 10"',
       text: "Your item sold!\nItem price: $48.00\nOrder #A1B2C3D4\n",
     });
-    expect(p).toEqual({ marketplace: "poshmark", title: "Nike Air Force 1 White Men's 10", priceCents: 4800, orderId: "A1B2C3D4" });
+    expect(p).toEqual({ marketplace: "mercari", title: "Nike Air Force 1 White Men's 10", priceCents: 4800, orderId: "A1B2C3D4" });
+  });
+
+  it("ignores switched-off marketplaces (Poshmark, The RealReal)", () => {
+    expect(parseSaleEmail({ from: "orders@poshmark.com", subject: "You made a sale!", text: "Item price: $48.00" })).toBeNull();
+    expect(MARKETPLACE_IDS).not.toContain("poshmark");
+    expect(MARKETPLACE_IDS).not.toContain("therealreal");
+    expect(MARKETPLACE_IDS.slice(0, 3)).toEqual(["vinted", "depop", "mercari"]);
   });
 
   it("ignores offers, likes and unknown senders", () => {

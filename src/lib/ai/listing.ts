@@ -72,7 +72,7 @@ function systemPrompt(t: TemplateOptions) {
   const tree = Object.entries(CATEGORY_TREE)
     .map(([top, subs]) => `- ${top}: ${subs.join(", ")}`)
     .join("\n");
-  return `You write resale listings for secondhand and designer clothing, shoes and accessories sold on eBay, Grailed, Poshmark, Depop and Mercari.
+  return `You write resale listings for secondhand and designer clothing, shoes and accessories sold on Vinted, Depop, Mercari, Grailed and eBay.
 
 Look closely at every photo: brand labels, size tags, care/fabric labels, hang tags, flaws, and style. Only state what the photos support. If a tag isn't visible, leave that field empty (or best-guess and list it in low_confidence_fields). Never invent a brand.
 

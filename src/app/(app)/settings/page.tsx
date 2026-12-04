@@ -3,7 +3,7 @@ import { db, schema } from "@/db";
 import { requireUser } from "@/lib/auth";
 import { aiConfigured } from "@/lib/ai/listing";
 import { ensureConnections } from "@/lib/services/connections";
-import { apiConfigured, isMarketplaceId, MARKETPLACES, MODE_LABELS, type ConnectionMode } from "@/lib/marketplaces/registry";
+import { apiConfigured, isMarketplaceId, marketplaceRank, MARKETPLACES, MODE_LABELS, type ConnectionMode } from "@/lib/marketplaces/registry";
 import { PageHeader } from "@/components/ui";
 import { logout } from "../../login/actions";
 import { disconnectAction, saveTemplateAction, deleteTemplateAction, updateConnectionAction, updateProfileAction } from "../actions";
@@ -96,7 +96,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <div className="grid gap-3 lg:grid-cols-2">
               {conns
                 .filter((c) => isMarketplaceId(c.marketplace) && MARKETPLACES[c.marketplace].group === g.id)
-                .sort((a, b) => a.marketplace.localeCompare(b.marketplace))
+                .sort((a, b) => marketplaceRank(a.marketplace) - marketplaceRank(b.marketplace))
                 .map((c) => {
                   const m = MARKETPLACES[c.marketplace as keyof typeof MARKETPLACES];
                   const needsOauth = c.marketplace === "ebay" && c.mode === "api";

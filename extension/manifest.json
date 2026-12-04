@@ -2,22 +2,42 @@
   "manifest_version": 3,
   "name": "GetBready Crosslister",
   "version": "0.1.0",
-  "description": "Fills Poshmark, Mercari and Depop listing forms from your GetBready inventory. You review and click List.",
-  "icons": { "16": "icons/icon-16.png", "48": "icons/icon-48.png", "128": "icons/icon-128.png" },
-  "action": { "default_popup": "popup.html", "default_title": "GetBready" },
-  "background": { "service_worker": "background.js" },
-  "permissions": ["storage", "alarms", "tabs"],
+  "description": "Fills Mercari and Depop listing forms from your GetBready inventory. You review and click List.",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "GetBready"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "permissions": [
+    "storage",
+    "alarms",
+    "tabs"
+  ],
   "host_permissions": [
-    "https://poshmark.com/*",
-    "https://*.poshmark.com/*",
     "https://www.mercari.com/*",
     "https://www.depop.com/*"
   ],
-  "optional_host_permissions": ["https://*/*", "http://localhost/*", "http://127.0.0.1/*"],
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*"
+  ],
   "content_scripts": [
     {
-      "matches": ["https://poshmark.com/*", "https://*.poshmark.com/*", "https://www.mercari.com/*", "https://www.depop.com/*"],
-      "js": ["content.js"],
+      "matches": [
+        "https://www.mercari.com/*",
+        "https://www.depop.com/*"
+      ],
+      "js": [
+        "content.js"
+      ],
       "run_at": "document_idle"
     }
   ]

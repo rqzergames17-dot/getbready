@@ -140,10 +140,8 @@ export function ItemForm({ item }: { item: InventoryItem }) {
             <label className="label" htmlFor="pc_grailedTitle">Grailed title <span className="font-normal">(3–6 words, no brand)</span></label>
             <input id="pc_grailedTitle" name="pc_grailedTitle" className="input" defaultValue={copy.grailedTitle ?? ""} maxLength={60} />
           </div>
-          <div>
-            <label className="label" htmlFor="pc_poshmarkTitle">Poshmark title</label>
-            <input id="pc_poshmarkTitle" name="pc_poshmarkTitle" className="input" defaultValue={copy.poshmarkTitle ?? ""} maxLength={80} />
-          </div>
+          {/* Poshmark is switched off; keep any saved title so nothing is lost. */}
+          <input type="hidden" name="pc_poshmarkTitle" value={copy.poshmarkTitle ?? ""} />
           <div>
             <label className="label" htmlFor="pc_depopFirstLine">Depop first line</label>
             <input id="pc_depopFirstLine" name="pc_depopFirstLine" className="input" defaultValue={copy.depopFirstLine ?? ""} maxLength={100} />

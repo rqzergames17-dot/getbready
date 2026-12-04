@@ -9,6 +9,7 @@ import { fileUrl } from "@/lib/storage";
 import { ensureConnections } from "@/lib/services/connections";
 import {
   DEFAULT_CROSSLIST,
+  marketplaceRank,
   MARKETPLACES,
   ebayAuthenticityHint,
   estimateFeesCents,
@@ -48,12 +49,13 @@ export default async function ItemPage({ params, searchParams }: { params: Promi
   const photoUrls = photos.map((p) => fileUrl(p.cleanedPath ?? p.path));
   const markets = conns
     .filter((c) => isMarketplaceId(c.marketplace) && MARKETPLACES[c.marketplace].listsItems)
+    .sort((a, b) => marketplaceRank(a.marketplace) - marketplaceRank(b.marketplace))
     .map((c) => ({ id: c.marketplace, mode: c.mode, connected: c.status === "connected" }));
 
-  // Net payout per marketplace: the default picks, Depop and Poshmark, plus anywhere it's listed.
-  const payoutMarkets = [...new Set<string>([...DEFAULT_CROSSLIST, "depop", "poshmark", ...listings.map((l) => l.marketplace)])].filter(
-    (m): m is MarketplaceId => isMarketplaceId(m) && MARKETPLACES[m].listsItems,
-  );
+  // Net payout per marketplace: the default picks, Grailed and eBay for comparison, plus anywhere it's listed.
+  const payoutMarkets = [...new Set<string>([...DEFAULT_CROSSLIST, "grailed", "ebay", ...listings.map((l) => l.marketplace)])]
+    .filter((m): m is MarketplaceId => isMarketplaceId(m) && MARKETPLACES[m].listsItems)
+    .sort((a, b) => marketplaceRank(a) - marketplaceRank(b));
   const payoutRows: PayoutRow[] = item.priceCents
     ? payoutMarkets.map((m) => {
         const settings = conns.find((c) => c.marketplace === m)?.settings ?? {};

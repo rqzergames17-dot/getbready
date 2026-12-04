@@ -6,7 +6,7 @@ import { ITEM_STATUSES } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
 import { fileUrl } from "@/lib/storage";
 import { ensureConnections } from "@/lib/services/connections";
-import { MARKETPLACES, isMarketplaceId } from "@/lib/marketplaces/registry";
+import { MARKETPLACES, isMarketplaceId, marketplaceRank } from "@/lib/marketplaces/registry";
 import { PageHeader } from "@/components/ui";
 import { aiConfigured } from "@/lib/ai/listing";
 import { InventoryView, type Row } from "./view";
@@ -51,6 +51,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
 
   const markets = conns
     .filter((c) => isMarketplaceId(c.marketplace) && MARKETPLACES[c.marketplace].listsItems)
+    .sort((a, b) => marketplaceRank(a.marketplace) - marketplaceRank(b.marketplace))
     .map((c) => ({ id: c.marketplace, mode: c.mode }));
 
   return (

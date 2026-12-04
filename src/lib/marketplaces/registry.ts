@@ -294,18 +294,35 @@ export const MARKETPLACES: Record<MarketplaceId, MarketplaceInfo> = {
   },
 };
 
-export const MARKETPLACE_IDS = Object.keys(MARKETPLACES) as MarketplaceId[];
+/**
+ * Marketplaces the owner has switched off (fees too high). They disappear from
+ * every screen, can't be crosslisted to, and their sale emails are ignored.
+ * Definitions stay above so old records still show a proper name.
+ */
+export const DISABLED_MARKETPLACES: ReadonlySet<string> = new Set(["poshmark", "therealreal"]);
+
+/** Owner's priority: lowest seller fees first. Used to order every marketplace list. */
+const PRIORITY: MarketplaceId[] = ["vinted", "depop", "mercari", "grailed", "ebay"];
+
+export function marketplaceRank(id: string): number {
+  const i = PRIORITY.indexOf(id as MarketplaceId);
+  return i === -1 ? PRIORITY.length : i;
+}
+
+export const MARKETPLACE_IDS = (Object.keys(MARKETPLACES) as MarketplaceId[])
+  .filter((id) => !DISABLED_MARKETPLACES.has(id))
+  .sort((a, b) => marketplaceRank(a) - marketplaceRank(b));
 
 export function isMarketplaceId(s: string): s is MarketplaceId {
-  return s in MARKETPLACES;
+  return s in MARKETPLACES && !DISABLED_MARKETPLACES.has(s);
 }
 
 export function marketplaceName(id: string): string {
-  return isMarketplaceId(id) ? MARKETPLACES[id].name : id;
+  return id in MARKETPLACES ? MARKETPLACES[id as MarketplaceId].name : id;
 }
 
-/** Marketplaces picked by default when crosslisting. Everything is a manual delist without API keys, so keep it to two. */
-export const DEFAULT_CROSSLIST: MarketplaceId[] = ["grailed", "ebay"];
+/** Marketplaces picked by default when crosslisting: the owner's low-fee priority. */
+export const DEFAULT_CROSSLIST: MarketplaceId[] = ["vinted", "depop", "mercari"];
 
 /**
  * Sales tax we ASSUME the buyer pays, for marketplaces that charge their fee on
